@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# editor / OS noise
+*.swp
+*~
+Thumbs.db
+desktop.ini
+
+# local scratch from the simulator
+out/
+xsim.dir/
+*.log
+*.vvp
+*.vcd
+dump_tb.v
+_probe*.html
+_p5.html
+_p6.html
+
+# build output
+.wrangler/
+node_modules/

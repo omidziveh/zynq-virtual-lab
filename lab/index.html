@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXPZ7010 — virtual board</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2230; --line:#2a3140;
+    --txt:#e6edf3; --dim:#8b949e; --accent:#58a6ff;
+    --on:#3fb950; --onGlow:#3fb950aa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 50% -10%,#182030,#0d1117 60%);
+       color:var(--txt);font:15px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;padding:18px 12px 40px}
+  .wrap{max-width:1200px;margin:0 auto}
+  header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  h1{font-size:18px;font-weight:600;margin:0;letter-spacing:.2px}
+  .sub{color:var(--dim);font-size:12px}
+  .status{margin-left:auto;font:600 11px ui-monospace,monospace;padding:4px 9px;border-radius:999px;
+          border:1px solid var(--line);color:var(--dim)}
+
+  .grid{display:grid;gap:12px;grid-template-columns:1.05fr .95fr;align-items:start}
+  @media(max-width:940px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 15px}
+  .card h2{font-size:10.5px;text-transform:uppercase;letter-spacing:.9px;color:var(--dim);
+           margin:0 0 9px;font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .hint{font-weight:400;text-transform:none;letter-spacing:0;font-size:10.5px;color:#6e7681}
+
+  .CodeMirror{height:270px;border:1px solid var(--line);border-radius:10px;
+    background:#0b0f16;color:#c9d1d9;font:12px/1.5 ui-monospace,"Cascadia Code",Consolas,monospace}
+  .CodeMirror-focused{border-color:#1f6feb;box-shadow:0 0 0 3px #1f6feb22}
+  .CodeMirror-gutters{background:#0b0f16;border-right:1px solid #1c2230}
+  .CodeMirror-linenumber{color:#4a5464}
+  .CodeMirror-cursor{border-left:2px solid var(--accent)}
+  .CodeMirror-selected{background:#1f6feb33 !important}
+  .CodeMirror-activeline-background{background:#ffffff08}
+  .cm-keyword{color:#ff7b72;font-weight:600}
+  .cm-atom{color:#79c0ff}
+  .cm-number{color:#a5d6ff}
+  .cm-def{color:#d2a8ff}
+  .cm-variable{color:#e6edf3}
+  .cm-variable-2{color:#7ee787}
+  .cm-property{color:#7ee787}
+  .cm-operator{color:#ff7b72}
+  .cm-comment{color:#6e7681;font-style:italic}
+  .cm-string{color:#a5d6ff}
+  .cm-builtin{color:#ffa657}
+  .cm-meta{color:#d2a8ff}
+  .cm-bracket{color:#8b949e}
+  .CodeMirror-hints{background:#161b22;border:1px solid var(--line);border-radius:8px;
+    font:12px ui-monospace,monospace;box-shadow:0 8px 24px #0008}
+  .CodeMirror-hint{color:#c9d1d9;padding:3px 8px}
+  li.CodeMirror-hint-active{background:#1f6feb33;color:#fff}
+  textarea{width:100%;height:270px;resize:vertical;background:#0b0f16;color:#c9d1d9;
+    border:1px solid var(--line);border-radius:10px;padding:11px 12px;
+    font:12px/1.5 ui-monospace,"Cascadia Code",Consolas,monospace;outline:none;white-space:pre;overflow:auto}
+  textarea:focus{border-color:#1f6feb;box-shadow:0 0 0 3px #1f6feb22}
+
+  .examples{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+  .ex{font:11px ui-sans-serif,sans-serif;padding:4px 8px;border-radius:999px;border:1px solid var(--line);
+      background:var(--panel2);color:var(--dim);cursor:pointer}
+  .ex:hover{color:#79c0ff;border-color:#1f6feb}
+  .ex.sel{background:#1f6feb22;border-color:#1f6feb;color:#79c0ff}
+
+  .bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  button{font:500 12px ui-sans-serif,sans-serif;padding:7px 12px;border-radius:8px;
+         border:1px solid var(--line);background:var(--panel2);color:#c9d1d9;cursor:pointer;transition:.12s}
+  button:hover:not(:disabled){border-color:#4a5464;color:#fff}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{background:#238636;border-color:#2ea043;color:#fff;font-weight:600}
+  button.primary:hover:not(:disabled){background:#2ea043}
+  button.ghost{background:transparent}
+
+  .boardHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .pulse{width:9px;height:9px;border-radius:50%;background:#30363d;transition:.05s}
+  .pulse.hi{background:var(--accent);box-shadow:0 0 10px 2px #58a6ff88}
+  .cyc{font:600 11.5px ui-monospace,monospace;color:var(--dim)}
+  .cyc b{color:var(--accent);font-size:13px}
+  .modeTag{margin-left:auto;font:600 10px ui-monospace,monospace;padding:3px 7px;border-radius:6px;
+           background:#1c2230;border:1px solid var(--line);color:var(--dim)}
+
+  .keys{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+  .key{
+    width:58px;height:52px;border-radius:10px;border:1px solid #3a4250;
+    background:linear-gradient(#262d3a,#1a202b);color:var(--txt);
+    cursor:pointer;font:600 10.5px ui-monospace,monospace;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    transition:.08s;user-select:none;padding:0;
+  }
+  .key small{font-size:8px;font-weight:500;color:var(--dim);letter-spacing:.3px}
+  .key:hover{border-color:#4a5464}
+  .key.down{background:linear-gradient(#3fb950,#2ea043);color:#04170a;border-color:#56d364;
+            box-shadow:0 0 0 2px #3fb95033,0 2px 0 #1c7c2c;transform:translateY(2px)}
+  .key.down small{color:#0b3b16}
+
+  .leds{display:flex;gap:9px;flex-wrap:wrap;margin:2px 0 10px}
+  .ledWrap{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .led{width:30px;height:30px;border-radius:50%;
+       background:radial-gradient(circle at 35% 30%,#3a4150,#232936);border:1px solid #3a4250;transition:.09s}
+  .led.on{background:radial-gradient(circle at 35% 30%,#7ee787,#3fb950 60%,#2ea043);
+          border-color:#56d364;box-shadow:0 0 13px 3px var(--onGlow)}
+  .ledWrap small{font:500 8.5px ui-monospace,monospace;color:var(--dim)}
+
+  .readout{display:grid;gap:3px;font:11.5px ui-monospace,monospace;color:var(--dim);
+           padding-top:9px;border-top:1px solid var(--line);margin-top:6px}
+  .readout b{color:var(--txt)}
+  .readout .hi{color:var(--accent)}
+
+  .msg{margin-top:8px;font:11.5px ui-monospace,monospace;border-radius:8px;padding:8px 10px;display:none;
+       white-space:pre-wrap;max-height:130px;overflow:auto}
+  .msg.show{display:block}
+  .msg.err{background:#f8514915;border:1px solid #a5261d;color:#ffa198}
+  .msg.ok{background:#3fb95015;border:1px solid #2ea043;color:#7ee787}
+
+  .tblWrap{max-height:200px;overflow:auto;margin-top:6px;border-radius:8px}
+  table{width:100%;border-collapse:collapse;font:11px ui-monospace,monospace}
+  th{position:sticky;top:0;background:var(--panel);color:var(--dim);font-size:9px;text-transform:uppercase;
+     letter-spacing:.5px;padding:4px 3px;border-bottom:1px solid var(--line);text-align:center;font-weight:600}
+  td{padding:2px 3px;text-align:center;color:var(--dim);border-bottom:1px solid #1c2230}
+  td.one{color:var(--on);font-weight:700}
+  tr.cur td{background:#1f6feb1f;color:var(--txt)}
+  .empty{color:var(--dim);font-size:12px;padding:12px 2px;font-style:italic}
+  .foot{margin-top:12px;color:#6e7681;font-size:10.5px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AXPZ7010 — virtual board</h1>
+    <div class="sub">Zynq‑7010 · <b>xc7z010clg400‑1</b> · keys active LOW, LEDs active HIGH</div>
+    <div class="status" id="status">starting…</div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Verilog source <span class="hint">module <code>top</code>, else the last module</span></h2>
+      <div class="examples" id="examples"></div>
+      <div id="editor"></div>
+      <div class="bar">
+        <button class="primary" id="run">Compile &amp; load</button>
+        <button class="ghost" id="copy">Copy</button>
+        <button class="ghost" id="dl">Download .v</button>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Board <span class="hint" id="boardHint">compile first</span></h2>
+
+      <div class="boardHead">
+        <div class="pulse" id="pulse"></div>
+        <div class="cyc">cycle <b id="cycN">0</b> / <span id="cycMax">0</span></div>
+        <div class="modeTag" id="modeTag">—</div>
+      </div>
+
+      <div class="keys" id="keys"></div>
+      <div class="leds" id="leds"></div>
+
+      <div class="bar" id="seqCtl" style="display:none">
+        <button class="primary" id="btnStep">Step ▸</button>
+        <button id="btnRun">Run ▶</button>
+        <button class="ghost" id="btnBack">◂ Back</button>
+        <button class="ghost" id="btnReset">Reset ⟲</button>
+      </div>
+
+      <div class="readout">
+        <div>pressed &nbsp;<b id="rKeys">—</b></div>
+        <div id="rOut"></div>
+        <div>LED &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b class="hi" id="iLed">—</b></div>
+      </div>
+
+      <div class="tblWrap" id="tblWrap">
+        <div class="empty">Compile a design to see its table.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot" id="foot">Verilog compiled inside your browser (Icarus via WebAssembly).</div>
+</div>
+
+<link rel="stylesheet" href="./cm/codemirror.min.css">
+<link rel="stylesheet" href="./cm/show-hint.min.css">
+<script src="./cm/codemirror.min.js"></script>
+<script src="./cm/verilog.min.js"></script>
+<script src="./cm/closebrackets.min.js"></script>
+<script src="./cm/matchbrackets.min.js"></script>
+<script src="./cm/active-line.min.js"></script>
+<script src="./cm/show-hint.min.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+
+const EXAMPLES = {
+  "part 1 · gates": `module top (
+    input  wire [3:0] button,
+    output wire [4:0] LED
+);
+    wire [3:0] k = ~button;
+    assign LED[1] = (k[0] | k[1]) ^ (k[2] & k[3]);
+    assign LED[0] = k[2] & k[3];
+    assign LED[4:2] = 3'b000;
+endmodule`,
+  "counter": `module top (
+    input  wire       clk,
+    input  wire       rst,
+    output reg  [4:0] LED
+);
+    always @(posedge clk) begin
+        if (rst) LED <= 5'd0;
+        else     LED <= LED + 5'd1;
+    end
+endmodule`,
+  "lab6 · LED flow": `module top #(
+    parameter integer HALF = 12_500_000
+)(
+    input  wire       clk,
+    input  wire       button1,
+    input  wire       button2,
+    output reg  [4:0] LED
+);
+    reg [23:0] div;
+    reg [1:0]  speed, b1s, b2s;
+    reg        b1d, b2d;
+    reg [2:0]  period, step_cnt;
+    wire tick     = (div == HALF - 1);
+    wire b1_press = b1s & ~b1d;
+    wire b2_press = b2s & ~b2d;
+    initial begin
+        div = 0; speed = 1; period = 2; step_cnt = 0;
+        b1s = 0; b2s = 0; b1d = 0; b2d = 0; LED = 5'b00001;
+    end
+    always @(posedge clk) begin
+        b1s <= ~button1; b2s <= ~button2; b1d <= b1s; b2d <= b2s;
+        if (b1_press && speed > 0) speed <= speed - 1;
+        if (b2_press && speed < 2) speed <= speed + 1;
+        case (speed)
+            2'd0: period <= 1;
+            2'd1: period <= 2;
+            default: period <= 4;
+        endcase
+        if (tick) begin
+            div <= 0;
+            if (step_cnt == 0) begin
+                LED <= {LED[3:0], LED[4]};
+                step_cnt <= (period == 1) ? 0 : period - 1;
+            end else step_cnt <= step_cnt - 1;
+        end else div <= div + 1;
+    end
+endmodule`,
+  "lab6 · miniGame": `module top #(
+    parameter integer STEP_SLOW = 1_250_000,
+    parameter integer STEP_MED  =   500_000,
+    parameter integer STEP_FAST =   200_000
+)(
+    input  wire       clk,
+    input  wire       gameReset,
+    input  wire       button,
+    output reg  [4:0] LED,
+    output reg  [1:0] mode
+);
+    localparam [1:0] SLOW = 0, FAST = 2;
+    localparam [1:0] S_IDLE = 0, S_PLAY = 1, S_WIN = 2, S_LOSE = 3;
+    reg [1:0]  state;
+    reg [23:0] div;
+    reg [2:0]  pos;
+    reg        dir;
+    reg [1:0]  bsync, bd;
+    wire press  = bsync & ~bd;
+    wire at_end = (dir == 0) ? (pos == 4) : (pos == 0);
+    reg [23:0] step_limit;
+    always @(*) begin
+        case (mode)
+            2'd0: step_limit = STEP_SLOW;
+            2'd1: step_limit = STEP_MED;
+            default: step_limit = STEP_FAST;
+        endcase
+    end
+    initial begin
+        state = S_IDLE; div = 0; pos = 0; dir = 0;
+        bsync = 0; bd = 0; mode = SLOW; LED = 5'b00001;
+    end
+    always @(posedge clk) begin bsync <= ~button; bd <= bsync; end
+    always @(posedge clk) begin
+        if (gameReset) begin
+            state <= S_IDLE; mode <= SLOW; pos <= 0; dir <= 0; div <= 0; LED <= 5'b00001;
+        end else case (state)
+            S_IDLE: begin pos <= 0; dir <= 0; div <= 0; LED <= 5'b00001; state <= S_PLAY; end
+            S_PLAY: begin
+                if (press && pos == 2) begin
+                    if (mode == FAST) begin state <= S_WIN; LED <= 5'b11111; end
+                    else begin mode <= mode + 1; pos <= 0; dir <= 0; div <= 0; LED <= 5'b00001; end
+                end else if (press) state <= S_LOSE;
+                else if (div >= step_limit - 1) begin
+                    div <= 0;
+                    if (at_end) begin dir <= ~dir; LED <= (pos == 4) ? 5'b01000 : 5'b00010; end
+                    else begin
+                        pos <= dir ? (pos - 1) : (pos + 1);
+                        LED <= 5'b00001 << (dir ? (pos - 1) : (pos + 1));
+                    end
+                end else div <= div + 1;
+            end
+            S_LOSE: begin mode <= SLOW; pos <= 0; dir <= 0; div <= 0; LED <= 5'b00001; state <= S_PLAY; end
+            S_WIN:  begin LED <= 5'b11111; end
+        endcase
+    end
+endmodule`
+};
+
+/* ------------------------------- state ---------------------------------- */
+let RESULT = null;
+let cyc = 0;
+let timer = null;
+let pressed = 0;
+let keyWidths = [];
+
+/* ------------------------------ helpers --------------------------------- */
+function setMsg(t, kind){
+  const m = $("#msg");
+  if(!t){ m.className = "msg"; m.textContent = ""; return; }
+  m.className = "msg show " + (kind || "err");
+  m.textContent = t;
+}
+function setStatus(t, cls){
+  const el = $("#status");
+  el.textContent = t;
+  el.className = "status " + (cls || "");
+}
+
+/* ------------------------------- board ---------------------------------- */
+function buildKeys(data){
+  const box = $("#keys");
+  box.innerHTML = "";
+  keyWidths = [];
+  if(!data) return;
+
+  const ins = data.ports.filter(p =>
+    p.dir === "input" && !/clk|clock/i.test(p.name) && !/rst|reset/i.test(p.name));
+
+  ins.forEach((p, idx) => {
+    keyWidths.push(p.width);
+    for(let sub = 0; sub < p.width; sub++){
+      const b = document.createElement("button");
+      b.className = "key";
+      b.dataset.idx = String(idx);
+      b.dataset.sub = String(sub);
+      const label = p.width === 1 ? p.name : `${p.name}[${sub}]`;
+      b.innerHTML = `<span>${label}</span><small>press</small>`;
+      b.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        toggleKey(idx, sub);
+      });
+      box.appendChild(b);
+    }
+  });
+
+  if(!box.children.length){
+    box.innerHTML = '<div class="empty">This design has no keys.</div>';
+  }
+  paintKeys();
+}
+
+function globalBit(idx, sub){
+  let g = 0;
+  for(let i = 0; i < idx; i++) g += keyWidths[i];
+  return g + sub;
+}
+
+function toggleKey(idx, sub){
+  pressed ^= (1 << globalBit(idx, sub));
+  paintKeys();
+  // Keys are sampled live by the running simulation: toggling one never
+  // interrupts stepping, and pressing while paused just affects future edges.
+  if(RESULT && RESULT.mode === "seq") scheduleKeySync();
+}
+
+function paintKeys(){
+  document.querySelectorAll(".key").forEach((el) => {
+    const g = globalBit(+el.dataset.idx, +el.dataset.sub);
+    el.classList.toggle("down", !!((pressed >> g) & 1));
+  });
+  const width = keyWidths.reduce((a, b) => a + b, 0);
+  $("#rKeys").textContent = width
+    ? pressed.toString(2).padStart(width, "0")
+    : "—";
+}
+
+function buildLeds(nbits){
+  const box = $("#leds");
+  box.innerHTML = "";
+  const n = Math.max(1, Math.min(nbits || 5, 16));
+  for(let i = 0; i < n; i++){
+    const w = document.createElement("div"); w.className = "ledWrap";
+    const l = document.createElement("div"); l.className = "led"; l.id = "led" + i;
+    const s = document.createElement("small"); s.textContent = i;
+    w.append(l, s); box.appendChild(w);
+  }
+}
+
+function showLeds(v, n){
+  for(let i = 0; i < (n || 5); i++){
+    const el = $("#led" + i);
+    if(el) el.classList.toggle("on", v != null && ((v >> i) & 1));
+  }
+}
+
+/* ------------------------------- table ---------------------------------- */
+function renderTable(data, cur){
+  const wrap = $("#tblWrap");
+  if(!data || !data.rows || !data.rows.length){
+    wrap.innerHTML = '<div class="empty">No rows.</div>';
+    return;
+  }
+  const cols = data.rows[0].length;
+  const hdr = data.header && data.header.length ? data.header : [];
+  let html = "<table><thead><tr><th>#</th>";
+  for(let i = 0; i < cols; i++) html += `<th>${hdr[i] !== undefined ? hdr[i] : "c" + i}</th>`;
+  html += "</tr></thead><tbody>";
+  for(let r = 0; r < Math.min(data.rows.length, 200); r++){
+    const row = data.rows[r];
+    html += `<tr class="${r === cur ? "cur" : ""}"><td>${r}</td>`;
+    for(let c = 0; c < cols; c++){
+      html += `<td class="${c === cols - 1 && row[c] !== 0 ? "one" : ""}">${row[c]}</td>`;
+    }
+    html += "</tr>";
+  }
+  wrap.innerHTML = html + "</tbody></table>";
+  const r0 = wrap.querySelector("tr.cur");
+  if(r0) r0.scrollIntoView({block: "nearest"});
+}
+
+function showOutputs(j){
+  const outs = j.ports.filter(p => p.dir === "output");
+  const row = j.rows[Math.min(cyc, j.rows.length - 1)] || [];
+  const off = row.length - outs.length;
+  $("#rOut").innerHTML = outs.map((p, i) =>
+    `${p.name} = <b>${row[off + i] !== undefined ? row[off + i] : "?"}</b>`).join(" &nbsp; ");
+}
+
+function flashClock(){
+  const p = $("#pulse");
+  p.classList.add("hi");
+  setTimeout(() => p.classList.remove("hi"), 70);
+}
+
+function renderCycle(){
+  if(!RESULT) return;
+  $("#cycN").textContent = cyc;
+  $("#cycMax").textContent = RESULT.mode === "seq" ? RESULT.cycles : RESULT.rows.length;
+  const v = RESULT.led[Math.min(cyc, RESULT.led.length - 1)];
+  showLeds(v, RESULT.ledBits);
+  $("#iLed").textContent = String(v);
+  showOutputs(RESULT);
+  renderTable(RESULT, cyc);
+}
+
+/* ------------------------------- run ------------------------------------ */
+async function compile(){
+  const code = CMOS.getValue();
+  if(!code.trim()){ setMsg("Paste some Verilog first.", "err"); return; }
+
+  const btn = $("#run");
+  btn.disabled = true; btn.textContent = "Compiling…";
+  setMsg(""); stopRun();
+
+  try{
+    if(!window.VerilogWasm){ setMsg("Engine still loading — one second.", "err"); return; }
+
+    const parsed = window.VerilogWasm.parsePorts(code);
+    const cls = window.VerilogWasm.classify(parsed.ports);
+    const isSeq = !!cls.clk;
+    const cycles = 120;
+
+    const r = isSeq
+      ? await window.VerilogWasm.seq(code, {cycles, keysPressed: Array(cycles).fill(0)})
+      : await window.VerilogWasm.comb(code);
+
+    if(!r.ok){
+      setMsg((r.stage ? r.stage.toUpperCase() + ": " : "") + (r.error || "failed"), "err");
+      RESULT = null;
+      return;
+    }
+
+    RESULT = r;
+    if(isSeq) RESULT.cycles = cycles;
+    cyc = 0;
+    pressed = 0;
+
+    $("#modeTag").textContent = isSeq ? "sequential" : "combinational";
+    $("#seqCtl").style.display = isSeq ? "flex" : "none";
+    $("#boardHint").textContent = isSeq ? "press keys, then step" : "toggle keys to explore";
+
+    buildKeys(r);
+    buildLeds(r.ledBits);
+    renderCycle();
+    setMsg(`loaded ${r.module} — ${isSeq ? cycles + " cycles" : r.rows.length + " rows"}`, "ok");
+  }catch(e){
+    setMsg("Engine error: " + (e && e.message ? e.message : e), "err");
+  }finally{
+    btn.disabled = false; btn.textContent = "Compile & load";
+  }
+}
+
+/* ----------------------------- stepping --------------------------------- */
+function step(){
+  if(!RESULT) return;
+  if(RESULT.mode !== "seq"){
+    cyc = (cyc + 1) % RESULT.rows.length;
+    renderCycle();
+    return;
+  }
+  if(cyc >= RESULT.cycles - 1){ stopRun(); return; }
+  cyc++;
+  flashClock();
+  renderCycle();
+}
+
+function back(){
+  if(!RESULT || RESULT.mode !== "seq" || cyc === 0) return;
+  cyc--;
+  renderCycle();
+}
+
+function startRun(){
+  if(!RESULT || timer) return;
+  $("#btnRun").textContent = "Pause ⏸";
+  timer = setInterval(() => {
+    if(RESULT.mode === "seq"){
+      if(cyc >= RESULT.cycles - 1){ stopRun(); return; }
+    } else if(cyc >= RESULT.rows.length - 1){
+      cyc = 0;
+    }
+    step();
+  }, 120);
+}
+
+function stopRun(){
+  if(timer){ clearInterval(timer); timer = null; }
+  $("#btnRun").textContent = "Run ▶";
+}
+
+// Keys are held states, not scripted events: the page replays the run from the
+// start with the current key state, but only when idle, and never stops Step/Run.
+let keySyncTimer = null;
+let keySyncBusy = false;
+
+function scheduleKeySync(){
+  if(keySyncTimer) clearTimeout(keySyncTimer);
+  // debounce so a quick double-toggle only costs one re-simulation
+  keySyncTimer = setTimeout(() => { syncKeys(); }, 220);
+}
+
+async function syncKeys(){
+  if(keySyncBusy || !RESULT || RESULT.mode !== "seq") return;
+  keySyncBusy = true;
+  try{
+    const r = await window.VerilogWasm.seq(CMOS.getValue(), {
+      cycles: RESULT.cycles,
+      keysPressed: Array(RESULT.cycles).fill(pressed)
+    });
+    if(r.ok){
+      const keep = Math.min(cyc, r.cycles - 1);
+      r.cycles = RESULT.cycles;
+      RESULT = r;
+      cyc = keep;
+      renderCycle();          // no stopRun() here: the clock keeps going
+    }
+  }catch(e){ /* keep the old trace if this fails */ }
+  keySyncBusy = false;
+}
+
+/* ------------------------------ wiring ---------------------------------- */
+(function examples(){
+  const box = $("#examples");
+  Object.entries(EXAMPLES).forEach(([k, v]) => {
+    const b = document.createElement("button");
+    b.className = "ex"; b.textContent = k;
+    b.onclick = () => {
+      CMOS.setValue(v);
+      document.querySelectorAll(".ex").forEach(e => e.classList.remove("sel"));
+      b.classList.add("sel");
+      setMsg("");
+    };
+    box.appendChild(b);
+  });
+})();
+
+$("#run").onclick = compile;
+$("#btnStep").onclick = () => { stopRun(); step(); };
+$("#btnBack").onclick = back;
+$("#btnRun").onclick = () => (timer ? stopRun() : startRun());
+$("#btnReset").onclick = async () => {
+  stopRun();
+  cyc = 0;
+  pressed = 0;
+  paintKeys();
+  await syncKeys();
+  renderCycle();
+};
+$("#copy").onclick = async () => {
+  try{ await navigator.clipboard.writeText(CMOS.getValue()); setMsg("Copied.", "ok"); }
+  catch(e){ setMsg("Copy failed.", "err"); }
+};
+$("#dl").onclick = () => {
+  const blob = new Blob([CMOS.getValue()], {type: "text/plain"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "top.v"; a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+// --- editor ---------------------------------------------------------------
+const KEYWORDS = ("module endmodule input output inout wire reg integer parameter " +
+  "localparam assign always initial begin end if else case casex casez endcase " +
+  "default for while repeat forever posedge negedge or and not xor nand nor xnor " +
+  "function endfunction task endtask generate endgenerate genvar signed unsigned").split(" ");
+
+const CMOS = CodeMirror((el) => {
+  $("#editor").appendChild(el);
+}, {
+  value: "",
+  mode: "verilog",
+  theme: "default",
+  lineNumbers: true,
+  indentUnit: 4,
+  tabSize: 4,
+  indentWithTabs: false,
+  smartIndent: true,
+  autoCloseBrackets: true,
+  matchBrackets: true,
+  styleActiveLine: true,
+  lineWrapping: false,
+  extraKeys: {
+    Tab: (cm) => cm.execCommand("indentMore"),
+    "Shift-Tab": (cm) => cm.execCommand("indentLess"),
+    "Ctrl-Enter": () => compile(),
+    "Cmd-Enter": () => compile(),
+    "Ctrl-Space": (cm) => cm.showHint({hint: verilogHint, completeSingle: false}),
+    "Ctrl-/": (cm) => cm.execCommand("toggleComment")
+  }
+});
+
+// naive but useful completion: keywords + identifiers already in the file
+function verilogHint(cm){
+  const cur = cm.getCursor();
+  const word = cm.getRange({line: cur.line, ch: 0}, cur).match(/[A-Za-z_]\w*$/);
+  const text = cm.getValue();
+  const seen = new Set();
+  (text.match(/[A-Za-z_]\w*/g) || []).forEach((w) => seen.add(w));
+  const terms = [...new Set([...KEYWORDS, ...seen])];
+  const from = word ? {line: cur.line, ch: cur.ch - word[0].length} : cur;
+  return {
+    list: terms.filter((t) => !word || t.toLowerCase().startsWith(word[0].toLowerCase())).sort(),
+    from, to: cur
+  };
+}
+CMOS.on("inputRead", (cm, change) => {
+  // pop the completer after two characters of a word
+  if(change.origin === "+input" && /[A-Za-z_]$/.test(change.text[0]) && !cm.state.completionActive){
+    const cur = cm.getCursor();
+    const word = cm.getRange({line: cur.line, ch: 0}, cur).match(/[A-Za-z_]\w*$/);
+    if(word && word[0].length >= 2) cm.showHint({hint: verilogHint, completeSingle: false});
+  }
+});
+
+addEventListener("keydown", (e) => {
+  if(e.target.tagName === "TEXTAREA" || e.target.closest(".CodeMirror")) return;
+  if(e.key === " "){ e.preventDefault(); stopRun(); step(); }
+  if(e.key === "r" || e.key === "R") $("#btnReset").click();
+});
+
+CMOS.setValue(EXAMPLES["lab6 · miniGame"]);
+buildKeys(null);
+buildLeds(5);
+
+window.addEventListener("wasm-ready", () => {
+  setStatus("ready — engine in browser", "");
+  $("#foot").innerHTML =
+    "Verilog compiled in your browser (Icarus via WebAssembly). Keys are driven per cycle, so Step advances one clock edge.";
+});
+</script>
+
+<script type="module">
+import VerilogWasm from "./verilog-wasm.js";
+window.VerilogWasm = VerilogWasm;
+window.dispatchEvent(new Event("wasm-ready"));
+</script>
+</body>
+</html>

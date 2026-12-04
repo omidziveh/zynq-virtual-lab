@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXPZ7010 — sequential board</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2230; --line:#2a3140;
+    --txt:#e6edf3; --dim:#8b949e; --accent:#58a6ff;
+    --on:#3fb950; --onGlow:#3fb950aa;
+    --rose:#f85149; --amber:#d29922;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 50% -10%,#182030,#0d1117 60%);
+       color:var(--txt);font:15px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;padding:22px 16px 40px}
+  .wrap{max-width:960px;margin:0 auto}
+  h1{font-size:19px;font-weight:600;margin:0 0 2px;letter-spacing:.2px}
+  .sub{color:var(--dim);font-size:13px;margin-bottom:20px}
+  .sub b{color:#c9d1d9;font-weight:500}
+
+  .grid{display:grid;gap:16px;grid-template-columns:1.05fr .95fr}
+  @media(max-width:780px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.9px;color:var(--dim);margin:0 0 14px;font-weight:600}
+
+  /* ---- clock strip ---- */
+  .clock{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .pulse{width:10px;height:10px;border-radius:50%;background:#30363d;transition:.06s}
+  .pulse.hi{background:var(--accent);box-shadow:0 0 10px 2px #58a6ff88}
+  .cyc{font:600 12px ui-monospace,monospace;color:var(--dim);letter-spacing:.5px}
+  .cyc b{color:var(--accent);font-size:14px}
+
+  /* ---- leds ---- */
+  .leds{display:flex;gap:11px;margin:16px 0 4px;flex-wrap:wrap}
+  .ledWrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .led{width:38px;height:38px;border-radius:50%;
+       background:radial-gradient(circle at 35% 30%,#3a4150,#232936);
+       border:1px solid #3a4250;transition:.1s ease}
+  .led.on{background:radial-gradient(circle at 35% 30%,#7ee787,#3fb950 60%,#2ea043);
+          border-color:#56d364;box-shadow:0 0 16px 3px var(--onGlow)}
+  .led.red.on{background:radial-gradient(circle at 35% 30%,#ff7b72,#f85149 60%,#a5261d);
+              border-color:#ff7b72;box-shadow:0 0 16px 3px #f8514988}
+  .led.amber.on{background:radial-gradient(circle at 35% 30%,#f2cc60,#d29922 60%,#9e6a03);
+                border-color:#f2cc60;box-shadow:0 0 16px 3px #d2992288}
+  .ledWrap small{font:500 9px ui-monospace,monospace;color:var(--dim);letter-spacing:.4px}
+  .ledWrap small.named{color:#c9d1d9;font-size:10px}
+
+  /* ---- controls ---- */
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+  button.ctl{padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);
+             color:#c9d1d9;font:500 12.5px ui-sans-serif,sans-serif;cursor:pointer;transition:.12s}
+  button.ctl:hover{border-color:#4a5464;color:#fff}
+  button.ctl:disabled{opacity:.4;cursor:not-allowed}
+  button.ctl.primary{background:#238636;border-color:#2ea043;color:#fff;font-weight:600}
+  button.ctl.primary:hover{background:#2ea043}
+  button.ctl.hold{border-color:#1f6feb;color:#79c0ff}
+  button.ctl.hold.down{background:#1f6feb;color:#fff;border-color:#58a6ff}
+
+  /* ---- selector ---- */
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+  .chip{padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);
+        color:var(--dim);font-size:12px;cursor:pointer;transition:.12s}
+  .chip:hover{color:var(--txt);border-color:#3d4757}
+  .chip.sel{background:#1f6feb22;border-color:#1f6feb;color:#79c0ff;font-weight:600}
+  .desc{font-size:12.5px;color:#c9d1d9;min-height:34px;margin-bottom:12px;line-height:1.45}
+  .desc code{font:11.5px ui-monospace,monospace;background:#0d1117;padding:1px 5px;border-radius:5px;color:#79c0ff}
+
+  /* ---- timeline ---- */
+  .tl{display:flex;gap:3px;align-items:flex-end;height:44px;margin-top:6px}
+  .bar{flex:1;min-width:2px;background:#30363d;border-radius:2px;transition:.1s}
+  .bar.done{background:#1f6feb}
+  .bar.now{background:var(--accent);box-shadow:0 0 8px #58a6ff99}
+  .tllabel{display:flex;justify-content:space-between;font:10px ui-monospace,monospace;color:var(--dim);margin-top:4px}
+
+  .foot{margin-top:16px;color:var(--dim);font-size:11.5px;text-align:center}
+  .foot code{font-family:ui-monospace,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>AXPZ7010 — sequential board</h1>
+  <div class="sub">Zynq‑7010 · <b>xc7z010clg400‑1</b> · Lab 6 · clocked designs, one cycle at a time</div>
+
+  <div class="grid">
+    <!-- BOARD -->
+    <div class="card">
+      <h2>Board</h2>
+
+      <div class="clock">
+        <div class="pulse" id="pulse"></div>
+        <div class="cyc">cycle <b id="cycN">0</b> / <span id="cycMax">60</span></div>
+        <div style="margin-left:auto" class="cyc" id="clkNote">clk idle</div>
+      </div>
+
+      <div class="leds" id="leds"></div>
+
+      <div class="controls">
+        <button class="ctl primary" id="btnStep">Step ▸</button>
+        <button class="ctl" id="btnRun">Run ▶</button>
+        <button class="ctl" id="btnReset">Reset ⟲</button>
+        <button class="ctl hold" id="btnUp">b1 speed ▲</button>
+        <button class="ctl hold" id="btnDown">b2 speed ▼</button>
+      </div>
+    </div>
+
+    <!-- DESIGN + TIMELINE -->
+    <div class="card">
+      <h2>Design</h2>
+      <div class="chips" id="chips"></div>
+      <div class="desc" id="desc"></div>
+
+      <div style="font:10px ui-monospace,monospace;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px">LED value per cycle</div>
+      <div class="tl" id="tl"></div>
+      <div class="tllabel"><span>cycle 0</span><span id="tlMax">60</span></div>
+    </div>
+  </div>
+
+  <div class="foot">Per-cycle data captured from Icarus Verilog runs of the reference designs — not hand-written.</div>
+</div>
+
+<script src="tables.js"></script>
+<script>
+const DESIGNS = {
+  seq_counter: {
+    name: "Counter",
+    desc: "5‑bit binary counter. Fires <b>every</b> clock edge on LED[4:0].",
+    ledNames: ["bit0","bit1","bit2","bit3","bit4"],
+    colors: ["green","green","green","green","green"]
+  },
+  led_flow: {
+    name: "LED flow",
+    desc: "One‑hot ring rotating left. <b>b1</b> halves the period, <b>b2</b> doubles it.",
+    ledNames: ["LED0","LED1","LED2","LED3","LED4"],
+    colors: ["green","green","green","green","green"]
+  },
+  traffic: {
+    name: "Traffic light",
+    desc: "Moore FSM: <b>red → red+amber → green → amber</b>. One LED per lamp.",
+    ledNames: ["red","amber","green","—","—"],
+    colors: ["red","amber","green","",""]
+  }
+};
+
+let cur = "traffic";
+let cyc = 0;
+let timer = null;
+const MAXC = 60;
+
+const $ = s => document.querySelector(s);
+
+function data(){ return SEQDATA[cur].led; }
+function ledAt(i){ const d = data(); return d[Math.min(i, d.length-1)]; }
+
+function buildLeds(){
+  const box = $("#leds");
+  box.innerHTML = "";
+  const d = DESIGNS[cur];
+  for (let i = 0; i < 5; i++) {          // LED0 leftmost, matching the pin table
+    const wrap = document.createElement("div");
+    wrap.className = "ledWrap";
+    const led = document.createElement("div");
+    led.className = "led " + (d.colors[i] || "green");
+    led.id = "led" + i;
+    const lbl = document.createElement("small");
+    lbl.textContent = d.ledNames[i] || ("bit" + i);
+    if (d.colors[i]) lbl.className = "named";
+    wrap.appendChild(led); wrap.appendChild(lbl);
+    box.appendChild(wrap);
+  }
+}
+
+function buildTimeline(){
+  const box = $("#tl");
+  box.innerHTML = "";
+  data().forEach((_, i) => {
+    const b = document.createElement("div");
+    b.className = "bar";
+    b.dataset.i = i;
+    box.appendChild(b);
+  });
+  $("#tlMax").textContent = data().length;
+  $("#cycMax").textContent = data().length;
+}
+
+function render(){
+  const v = ledAt(cyc);
+  for (let i = 0; i < 5; i++) {
+    const el = $("#led" + i);
+    if (el) el.classList.toggle("on", (v >> i) & 1);
+  }
+  $("#cycN").textContent = cyc;
+
+  document.querySelectorAll(".bar").forEach(b => {
+    const i = +b.dataset.i;
+    b.classList.toggle("done", i < cyc);
+    b.classList.toggle("now", i === cyc);
+    b.style.height = (6 + (data()[i] / 31) * 38) + "px";
+  });
+
+  const p = $("#pulse");
+  p.classList.add("hi");
+  setTimeout(() => p.classList.remove("hi"), 90);
+}
+
+function step(){
+  if (cyc >= data().length - 1) { stop(); return; }
+  cyc++;
+  render();
+}
+
+function start(){
+  if (timer) return;
+  $("#btnRun").textContent = "Pause ⏸";
+  timer = setInterval(() => {
+    if (cyc >= data().length - 1) { stop(); return; }
+    step();
+  }, 260);
+  $("#clkNote").textContent = "clk running";
+}
+function stop(){
+  if (timer) { clearInterval(timer); timer = null; }
+  $("#btnRun").textContent = "Run ▶";
+  $("#clkNote").textContent = "clk idle";
+}
+function reset(){
+  stop(); cyc = 0; $("#clkNote").textContent = "reset";
+  render();
+}
+function setDesign(k){
+  stop();
+  cur = k;
+  cyc = 0;
+  document.querySelectorAll(".chip").forEach(c => c.classList.remove("sel"));
+  document.querySelector(`.chip[data-k="${k}"]`).classList.add("sel");
+  $("#desc").innerHTML = DESIGNS[k].desc;
+  buildLeds(); buildTimeline(); render();
+}
+
+// ---- selector ----
+(function chips(){
+  const box = $("#chips");
+  Object.entries(DESIGNS).forEach(([k, d]) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (k === cur ? " sel" : "");
+    b.dataset.k = k;
+    b.textContent = d.name;
+    b.onclick = () => setDesign(k);
+    box.appendChild(b);
+  });
+  $("#desc").innerHTML = DESIGNS[cur].desc;
+})();
+
+$("#btnStep").onclick = () => { stop(); step(); };
+$("#btnRun").onclick  = () => (timer ? stop() : start());
+$("#btnReset").onclick = reset;
+
+// held buttons: mouse/touch and keyboard
+function holdBtn(id, key){
+  const el = $(id);
+  const on = () => { el.classList.add("down"); };
+  const off = () => { el.classList.remove("down"); };
+  el.addEventListener("pointerdown", e => { e.preventDefault(); on(); });
+  el.addEventListener("pointerup", off);
+  el.addEventListener("pointerleave", off);
+  return { on, off };
+}
+const upBtn = holdBtn("#btnUp"), downBtn = holdBtn("#btnDown");
+
+addEventListener("keydown", e => {
+  if (e.repeat) return;
+  if (e.key === " ") { e.preventDefault(); stop(); step(); }
+  if (e.key === "Enter") { timer ? stop() : start(); }
+  if (e.key === "r" || e.key === "R") reset();
+  if (e.key === "1") upBtn.on();
+  if (e.key === "2") downBtn.on();
+});
+addEventListener("keyup", e => {
+  if (e.key === "1") upBtn.off();
+  if (e.key === "2") downBtn.off();
+});
+
+buildLeds(); buildTimeline(); render();
+</script>
+</body>
+</html>
