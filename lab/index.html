@@ -96,6 +96,70 @@
   td.one{color:var(--on);font-weight:700}
   tr.cur td{background:#1f6feb1f;color:var(--txt)}
   .empty{color:var(--dim);font-size:12px;padding:12px 2px;font-style:italic}
+
+  /* ---------- PCB board panel ---------- */
+  .boardCard{background:#0a0f0d;border:1px solid #1b2a25;border-radius:16px;padding:14px 16px}
+  .boardTop{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .simBadge{font:700 9px ui-monospace,monospace;letter-spacing:1.2px;color:#04170a;
+            background:#3fb950;padding:3px 8px;border-radius:5px}
+  .boardTitle{font:600 10px ui-monospace,monospace;letter-spacing:1.6px;color:#8b949e}
+
+  .pcb{position:relative;border-radius:14px;padding:26px 20px 20px;
+       background:linear-gradient(160deg,#16302a,#102420 45%,#0d1f1c);
+       border:1px solid #2f4a42;overflow:hidden;min-height:300px}
+  .hole{position:absolute;width:12px;height:12px;border-radius:50%;
+        border:2px solid #2f4a42;background:#08120f}
+  .hole.tl{top:9px;left:10px}.hole.tr{top:9px;right:10px}
+  .hole.bl{bottom:9px;left:10px}.hole.br{bottom:9px;right:10px}
+
+  .pads{display:flex;justify-content:space-between;gap:0;margin:0 auto 10px;position:relative;z-index:2;max-width:88%}
+  .pad{width:8px;height:8px;border-radius:2px;background:#c9a227;opacity:.9;
+       box-shadow:0 0 4px #c9a22744}
+
+  .traces{position:absolute;inset:0;width:100%;height:100%;opacity:.55;z-index:0}
+
+  .chip{position:relative;z-index:2;margin:6px auto 16px;width:min(270px,62%);
+        border-radius:10px;padding:16px 10px;
+        background:linear-gradient(155deg,#111a18,#0c1412);
+        border:1px solid #33504a;text-align:center;
+        box-shadow:0 0 0 1px #0a1512 inset, 0 8px 22px #0006}
+  .chipName{font:700 21px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:3px;color:#f0f6f4}
+  .chipPart{font:500 10.5px ui-monospace,monospace;letter-spacing:1.6px;color:#93a29c;margin-top:4px}
+  .chipTag{font:600 8px ui-monospace,monospace;letter-spacing:1.4px;color:#3fb950;margin-top:6px;
+           text-transform:uppercase;opacity:.9}
+
+.clockDot{position:absolute;top:9px;right:10px;width:6px;height:6px;border-radius:50%;
+            background:#1b2a26;transition:.06s}
+  .clockDot.hi{background:#58a6ff;box-shadow:0 0 8px 2px #58a6ff99}
+  .ledRow{position:relative;z-index:2;display:flex;justify-content:center;align-items:flex-start;
+          gap:6px;flex-wrap:nowrap;margin-bottom:14px}
+  .ledMod{display:flex;flex-direction:column;align-items:center;gap:5px}
+  .ledBox{width:23px;height:28px;border-radius:5px;border:1px solid #33504a;
+          background:linear-gradient(#101a17,#0b1411);display:flex;align-items:center;
+          justify-content:center;transition:.1s}
+  .lens{width:11px;height:15px;border-radius:3px;background:#1b2a26;transition:.1s}
+  .ledBox.on .lens{background:radial-gradient(circle at 40% 30%,#b8ffcd,#3fb950 65%,#238636);
+                   box-shadow:0 0 12px 3px #3fb950aa,0 0 26px 8px #3fb95033}
+  .ledBox.on{border-color:#56d364}
+  .ledMod{min-width:23px}
+  .ledMod small{font:600 6.5px ui-monospace,monospace;color:#8b949e;letter-spacing:.2px}
+
+  .keyRow{position:relative;z-index:2;display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+  .key{width:auto;min-width:52px;height:30px;padding:0 10px;border-radius:6px;
+       border:1px solid #3a4250;background:linear-gradient(#1e2825,#151f1c);
+       color:#c9d1d9;cursor:pointer;font:600 9.5px ui-monospace,monospace;
+       display:flex;align-items:center;justify-content:center;transition:.08s;user-select:none}
+  .key:hover{border-color:#4f6b62}
+  .key.down{background:linear-gradient(#3fb950,#2ea043);color:#04170a;border-color:#56d364;
+            box-shadow:0 0 10px 2px #3fb95066;transform:translateY(1px)}
+  .key.noKeys{cursor:default;opacity:.5;border-style:dashed}
+
+  .readouts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+  .rd{background:#0d1512;border:1px solid #1b2a25;border-radius:8px;padding:7px 10px;
+      display:flex;flex-direction:column;gap:2px}
+  .rdLbl{font:500 9px ui-monospace,monospace;color:#7d8b86;letter-spacing:.6px}
+  .rdVal{font:600 15px ui-monospace,monospace;color:#3fb950;letter-spacing:1.5px}
+  .rdVal.alt{color:#e6edf3;font-size:13px;letter-spacing:.6px}
   .foot{margin-top:12px;color:#6e7681;font-size:10.5px;text-align:center}
 </style>
 </head>
@@ -120,29 +184,79 @@
       <div class="msg" id="msg"></div>
     </div>
 
-    <div class="card">
-      <h2>Board <span class="hint" id="boardHint">compile first</span></h2>
-
-      <div class="boardHead">
-        <div class="pulse" id="pulse"></div>
-        <div class="cyc">cycle <b id="cycN">0</b> / <span id="cycMax">0</span></div>
-        <div class="modeTag" id="modeTag">—</div>
+    <div class="boardCard">
+      <div class="boardTop">
+        <span class="simBadge" id="modeTag">SIM</span>
+        <span class="boardTitle">AXPZ7010 · VIRTUAL FPGA</span>
       </div>
 
-      <div class="keys" id="keys"></div>
-      <div class="leds" id="leds"></div>
+      <div class="pcb" id="pcb">
+        <span class="hole tl"></span><span class="hole tr"></span>
+        <span class="hole bl"></span><span class="hole br"></span>
+
+        <div class="pads" id="pads"></div>
+        <svg class="traces" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true">
+          <g stroke="#2f4a42" stroke-width="1.6" fill="none">
+            <path d="M40 44 H150 V96 H210"/>
+            <path d="M74 44 H182 V78 H214"/>
+            <path d="M108 44 H214"/>
+            <path d="M142 44 H176 V120 H214"/>
+            <path d="M176 44 H208 V150 H214"/>
+            <path d="M210 44 H240 V64"/>
+            <path d="M390 44 H300 V64"/>
+            <path d="M424 44 H330 V96 H392"/>
+            <path d="M458 44 H356 V78 H390"/>
+            <path d="M492 44 H390"/>
+            <path d="M526 44 H398 V120 H392"/>
+            <path d="M560 44 H368 V150 H390"/>
+            <path d="M70 258 H150 V216 H210"/>
+            <path d="M140 258 H210 V236"/>
+            <path d="M460 258 H392 V216 H330"/>
+            <path d="M390 258 H300 V236"/>
+          </g>
+          <g fill="#2f4a42">
+            <circle cx="210" cy="96" r="2.4"/><circle cx="214" cy="78" r="2.4"/>
+            <circle cx="214" cy="120" r="2.4"/><circle cx="214" cy="150" r="2.4"/>
+            <circle cx="392" cy="96" r="2.4"/><circle cx="390" cy="78" r="2.4"/>
+            <circle cx="392" cy="120" r="2.4"/><circle cx="390" cy="150" r="2.4"/>
+          </g>
+        </svg>
+
+        <div class="chip">
+          <div class="chipName">ZYNQ</div>
+          <div class="chipPart">XC7Z010</div>
+          <div class="chipTag" id="chipTag">LIGHT ENGINE v1.0</div>
+          <span class="clockDot" id="clockDot"></span>
+        </div>
+
+        <div class="ledRow" id="leds"></div>
+        <div class="keyRow" id="keys"></div>
+      </div>
+
+      <div class="readouts">
+        <div class="rd">
+          <span class="rdLbl" id="ledRegLbl">LED register [4:0]</span>
+          <span class="rdVal" id="iLed">00000</span>
+        </div>
+        <div class="rd">
+          <span class="rdLbl">Clock cycle</span>
+          <span class="rdVal alt" id="cycN">0</span>
+        </div>
+        <div class="rd">
+          <span class="rdLbl">Keys pressed</span>
+          <span class="rdVal alt" id="rKeys">—</span>
+        </div>
+        <div class="rd">
+          <span class="rdLbl" id="extraLbl">Outputs</span>
+          <span class="rdVal alt" id="rOut">—</span>
+        </div>
+      </div>
 
       <div class="bar" id="seqCtl" style="display:none">
         <button class="primary" id="btnStep">Step ▸</button>
         <button id="btnRun">Run ▶</button>
         <button class="ghost" id="btnBack">◂ Back</button>
         <button class="ghost" id="btnReset">Reset ⟲</button>
-      </div>
-
-      <div class="readout">
-        <div>pressed &nbsp;<b id="rKeys">—</b></div>
-        <div id="rOut"></div>
-        <div>LED &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b class="hi" id="iLed">—</b></div>
       </div>
 
       <div class="tblWrap" id="tblWrap">
@@ -393,20 +507,36 @@ function paintKeys(){
 function buildLeds(nbits){
   const box = $("#leds");
   box.innerHTML = "";
-  const n = Math.max(1, Math.min(nbits || 5, 16));
-  for(let i = 0; i < n; i++){
-    const w = document.createElement("div"); w.className = "ledWrap";
-    const l = document.createElement("div"); l.className = "led"; l.id = "led" + i;
-    const s = document.createElement("small"); s.textContent = i;
-    w.append(l, s); box.appendChild(w);
+  const real = Math.max(1, Math.min(nbits || 5, 16));
+  // Fixed 10-slot row, like the reference board; unused slots stay dark.
+  const SLOTS = 10;
+  for(let i = 0; i < SLOTS; i++){
+    const wrap = document.createElement("div"); wrap.className = "ledMod";
+    const bx = document.createElement("div"); bx.className = "ledBox";
+    bx.id = "ledBox" + i;
+    const lens = document.createElement("div"); lens.className = "lens";
+    bx.appendChild(lens);
+    const lbl = document.createElement("small");
+    lbl.textContent = i < real ? "LED" + i : "—";
+    if(i >= real) wrap.style.opacity = ".38";
+    wrap.append(bx, lbl);
+    box.appendChild(wrap);
   }
+  LED_SLOTS = real;
 }
 
+let LED_SLOTS = 5;
+
 function showLeds(v, n){
-  for(let i = 0; i < (n || 5); i++){
-    const el = $("#led" + i);
-    if(el) el.classList.toggle("on", v != null && ((v >> i) & 1));
+  const real = n || LED_SLOTS || 5;
+  for(let i = 0; i < 10; i++){
+    const bx = $("#ledBox" + i);
+    if(!bx) continue;
+    const on = (i < real) && v != null && ((v >> i) & 1);
+    bx.classList.toggle("on", !!on);
   }
+  const lbl = $("#ledRegLbl");
+  if(lbl) lbl.textContent = `LED register [${real - 1}:0]`;
 }
 
 /* ------------------------------- table ---------------------------------- */
@@ -438,23 +568,26 @@ function showOutputs(j){
   const outs = j.ports.filter(p => p.dir === "output");
   const row = j.rows[Math.min(cyc, j.rows.length - 1)] || [];
   const off = row.length - outs.length;
-  $("#rOut").innerHTML = outs.map((p, i) =>
-    `${p.name} = <b>${row[off + i] !== undefined ? row[off + i] : "?"}</b>`).join(" &nbsp; ");
+  $("#rOut").textContent = outs.map((p, i) =>
+    `${p.name}=${row[off + i] !== undefined ? row[off + i] : "?"}`).join("  ");
 }
 
 function flashClock(){
-  const p = $("#pulse");
+  // the clock LED lives on the board; guard in case this panel is replaced
+  const p = $("#clockDot");
+  if(!p) return;
   p.classList.add("hi");
-  setTimeout(() => p.classList.remove("hi"), 70);
+  setTimeout(() => p.classList.remove("hi"), 90);
 }
 
 function renderCycle(){
   if(!RESULT) return;
-  $("#cycN").textContent = cyc;
-  $("#cycMax").textContent = RESULT.mode === "seq" ? RESULT.cycles : RESULT.rows.length;
+  $("#cycN").textContent = String(cyc);
+  
   const v = RESULT.led[Math.min(cyc, RESULT.led.length - 1)];
   showLeds(v, RESULT.ledBits);
-  $("#iLed").textContent = String(v);
+  const bits = RESULT.ledBits || LED_SLOTS || 5;
+  $("#iLed").textContent = (v >>> 0).toString(2).padStart(bits, "0");
   showOutputs(RESULT);
   renderTable(RESULT, cyc);
 }
@@ -492,9 +625,10 @@ async function compile(){
     pressed = 0;
     keyHistory = Array(isSeq ? cycles : 0).fill(0);
 
-    $("#modeTag").textContent = isSeq ? "sequential" : "combinational";
+    $("#modeTag").textContent = isSeq ? "CLK" : "SIM";
+    const tag = $("#chipTag");
+    if(tag) tag.textContent = (r.module || "top").toUpperCase() + " · " + (isSeq ? "clocked" : "combinational");
     $("#seqCtl").style.display = isSeq ? "flex" : "none";
-    $("#boardHint").textContent = isSeq ? "press keys, then step" : "toggle keys to explore";
 
     buildKeys(r);
     buildLeds(r.ledBits);
@@ -676,6 +810,17 @@ addEventListener("keydown", (e) => {
 });
 
 CMOS.setValue(EXAMPLES["lab6 · miniGame"]);
+// 18 gold pads across the top, as on the reference board
+(function pads(){
+  const box = $("#pads");
+  if(!box) return;
+  for(let i = 0; i < 18; i++){
+    const d = document.createElement("span");
+    d.className = "pad";
+    box.appendChild(d);
+  }
+})();
+
 buildKeys(null);
 buildLeds(5);
 
