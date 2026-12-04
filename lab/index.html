@@ -487,10 +487,42 @@ function globalBit(idx, sub){
 function toggleKey(idx, sub){
   pressed ^= (1 << globalBit(idx, sub));
   paintKeys();
-  if(!RESULT || RESULT.mode !== "seq") return;
+  if(!RESULT) return;
+
+  if(RESULT.mode === "comb"){
+    // On a real board the keys ARE the inputs: jump the table to the row
+    // those keys select, so the LEDs light immediately.
+    const row = combRowFor(RESULT, pressed);
+    if(row >= 0) { cyc = row; renderCycle(); }
+    return;
+  }
+  if(RESULT.mode !== "seq") return;
   // Apply from the playhead forward: the past stays as it was simulated.
   for(let i = cyc; i < keyHistory.length; i++) keyHistory[i] = pressed;
   scheduleKeySync();
+}
+
+// Find the row whose input columns equal the pressed keys. The testbench drives
+// an active-LOW `button` bus from ~k, and reports the logical (pressed) value,
+// so the reported columns are compared directly against `mask`.
+function combRowFor(res, mask){
+  const ins = res.ports.filter(p => p.dir === "input"); // chronological order
+  if(!ins.length) return -1;
+  const widths = ins.map(p => p.width);
+  let want = 0, shift = 0;
+  for(const w of widths){ want |= (mask & ((1 << w) - 1)) << shift; mask >>= w; shift += w; }
+  // remaining column order == ins order, so compare column by column
+  for(let r = 0; r < res.rows.length; r++){
+    let ok = true, sh = 0;
+    for(let i = 0; i < widths.length; i++){
+      const col = res.rows[r][i];
+      const wantCol = (want >> sh) & ((1 << widths[i]) - 1);
+      if(col !== wantCol){ ok = false; break; }
+      sh += widths[i];
+    }
+    if(ok) return r;
+  }
+  return -1;
 }
 
 function paintKeys(){
