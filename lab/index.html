@@ -27,31 +27,6 @@
            margin:0 0 9px;font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .hint{font-weight:400;text-transform:none;letter-spacing:0;font-size:10.5px;color:#6e7681}
 
-  .CodeMirror{height:270px;border:1px solid var(--line);border-radius:10px;
-    background:#0b0f16;color:#c9d1d9;font:12px/1.5 ui-monospace,"Cascadia Code",Consolas,monospace}
-  .CodeMirror-focused{border-color:#1f6feb;box-shadow:0 0 0 3px #1f6feb22}
-  .CodeMirror-gutters{background:#0b0f16;border-right:1px solid #1c2230}
-  .CodeMirror-linenumber{color:#4a5464}
-  .CodeMirror-cursor{border-left:2px solid var(--accent)}
-  .CodeMirror-selected{background:#1f6feb33 !important}
-  .CodeMirror-activeline-background{background:#ffffff08}
-  .cm-keyword{color:#ff7b72;font-weight:600}
-  .cm-atom{color:#79c0ff}
-  .cm-number{color:#a5d6ff}
-  .cm-def{color:#d2a8ff}
-  .cm-variable{color:#e6edf3}
-  .cm-variable-2{color:#7ee787}
-  .cm-property{color:#7ee787}
-  .cm-operator{color:#ff7b72}
-  .cm-comment{color:#6e7681;font-style:italic}
-  .cm-string{color:#a5d6ff}
-  .cm-builtin{color:#ffa657}
-  .cm-meta{color:#d2a8ff}
-  .cm-bracket{color:#8b949e}
-  .CodeMirror-hints{background:#161b22;border:1px solid var(--line);border-radius:8px;
-    font:12px ui-monospace,monospace;box-shadow:0 8px 24px #0008}
-  .CodeMirror-hint{color:#c9d1d9;padding:3px 8px}
-  li.CodeMirror-hint-active{background:#1f6feb33;color:#fff}
   textarea{width:100%;height:270px;resize:vertical;background:#0b0f16;color:#c9d1d9;
     border:1px solid var(--line);border-radius:10px;padding:11px 12px;
     font:12px/1.5 ui-monospace,"Cascadia Code",Consolas,monospace;outline:none;white-space:pre;overflow:auto}
@@ -181,6 +156,33 @@
 
 <link rel="stylesheet" href="./cm/codemirror.min.css">
 <link rel="stylesheet" href="./cm/show-hint.min.css">
+<style>
+  .CodeMirror{height:330px;border:1px solid var(--line);border-radius:10px;
+    background:#0b0f16;color:#c9d1d9;font:13px/1.65 ui-monospace,"Cascadia Code",Consolas,monospace}
+  .CodeMirror-focused{border-color:#1f6feb;box-shadow:0 0 0 3px #1f6feb22}
+  .CodeMirror-gutters{background:#0b0f16;border-right:1px solid #1c2230}
+  .CodeMirror-linenumber{color:#5a6472;font-size:12px}
+  .CodeMirror-cursor{border-left:2px solid var(--accent)}
+  .CodeMirror-selected{background:#1f6feb33 !important}
+  .CodeMirror-activeline-background{background:#ffffff08}
+  .cm-keyword{color:#ff7b72;font-weight:600}
+  .cm-atom{color:#79c0ff}
+  .cm-number{color:#a5d6ff}
+  .cm-def{color:#d2a8ff}
+  .cm-variable{color:#e6edf3}
+  .cm-variable-2{color:#7ee787}
+  .cm-property{color:#7ee787}
+  .cm-operator{color:#ff7b72}
+  .cm-comment{color:#7d8590;font-style:italic}
+  .cm-string{color:#a5d6ff}
+  .cm-builtin{color:#ffa657}
+  .cm-meta{color:#d2a8ff}
+  .cm-bracket{color:#8b949e}
+  .CodeMirror-hints{background:#161b22;border:1px solid var(--line);border-radius:8px;
+    font:12px ui-monospace,monospace;box-shadow:0 8px 24px #0008}
+  .CodeMirror-hint{color:#c9d1d9;padding:3px 8px}
+  li.CodeMirror-hint-active{background:#1f6feb33;color:#fff}
+</style>
 <script src="./cm/codemirror.min.js"></script>
 <script src="./cm/verilog.min.js"></script>
 <script src="./cm/closebrackets.min.js"></script>
@@ -312,6 +314,9 @@ let cyc = 0;
 let timer = null;
 let pressed = 0;
 let keyWidths = [];
+// One key bitmask per cycle. A press writes the new state from the CURRENT
+// cycle onward, so already-simulated cycles are never rewritten.
+let keyHistory = [];
 
 /* ------------------------------ helpers --------------------------------- */
 function setMsg(t, kind){
@@ -368,9 +373,10 @@ function globalBit(idx, sub){
 function toggleKey(idx, sub){
   pressed ^= (1 << globalBit(idx, sub));
   paintKeys();
-  // Keys are sampled live by the running simulation: toggling one never
-  // interrupts stepping, and pressing while paused just affects future edges.
-  if(RESULT && RESULT.mode === "seq") scheduleKeySync();
+  if(!RESULT || RESULT.mode !== "seq") return;
+  // Apply from the playhead forward: the past stays as it was simulated.
+  for(let i = cyc; i < keyHistory.length; i++) keyHistory[i] = pressed;
+  scheduleKeySync();
 }
 
 function paintKeys(){
@@ -484,6 +490,7 @@ async function compile(){
     if(isSeq) RESULT.cycles = cycles;
     cyc = 0;
     pressed = 0;
+    keyHistory = Array(isSeq ? cycles : 0).fill(0);
 
     $("#modeTag").textContent = isSeq ? "sequential" : "combinational";
     $("#seqCtl").style.display = isSeq ? "flex" : "none";
@@ -555,7 +562,7 @@ async function syncKeys(){
   try{
     const r = await window.VerilogWasm.seq(CMOS.getValue(), {
       cycles: RESULT.cycles,
-      keysPressed: Array(RESULT.cycles).fill(pressed)
+      keysPressed: keyHistory.slice()
     });
     if(r.ok){
       const keep = Math.min(cyc, r.cycles - 1);
@@ -592,6 +599,7 @@ $("#btnReset").onclick = async () => {
   stopRun();
   cyc = 0;
   pressed = 0;
+  if(keyHistory.length) keyHistory.fill(0);
   paintKeys();
   await syncKeys();
   renderCycle();

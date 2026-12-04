@@ -350,6 +350,8 @@ endmodule
   }
 
   function pickLed(outs, rows) {
+    // Rows are [inputs..., outputs...], so an output's column is offset by the
+    // number of input columns — not simply its index among the outputs.
     const ledIdx = (() => {
       const named = outs.findIndex((p) => /led/i.test(p.name));
       if (named >= 0) return named;
@@ -359,10 +361,12 @@ endmodule
       });
       return best;
     })();
+    const outOffset = rows.length ? rows[0].length - outs.length : 0;
     return {
-      led: rows.map((r) => r[ledIdx]),
+      led: rows.map((r) => r[outOffset + ledIdx]),
       ledBits: outs[ledIdx] ? outs[ledIdx].width : 5,
       ledName: outs[ledIdx] ? outs[ledIdx].name : "out",
+      ledCol: outOffset + ledIdx,
     };
   }
 
